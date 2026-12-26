@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "CoList",
+    "slug": "yuvam",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "yuvam",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.company.colist"
+    },
+    "android": {
+      "package": "com.company.colist",
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

@@ -1,0 +1,177 @@
+import { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { sendPasswordResetEmail, signOut } from 'firebase/auth';
+import { KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react-native';
+import { useApp } from '../../context/AppContext';
+import { updateUserProfile } from '../../lib/api';
+import { getInitials, LIMITS } from '../../lib/constants';
+import { auth } from '../../lib/firebase';
+import { getFriendlyErrorMessage } from '../../lib/firestoreError';
+import type { ThemeMode } from '../../types/models';
+
+export default function ProfileScreen() {
+  const { profile, memberships, themeMode, setThemeMode, colors, showToast } = useApp();
+  const [fullName, setFullName] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (profile) setFullName(profile.fullName);
+  }, [profile]);
+
+  if (!profile) return null;
+
+  const handleSave = async () => {
+    setBusy(true);
+    try {
+      await updateUserProfile(profile, { fullName }, memberships);
+      showToast('Profil güncellendi.', 'success');
+    } catch (err) {
+      showToast(getFriendlyErrorMessage(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleTheme = async (mode: ThemeMode) => {
+    setThemeMode(mode);
+    try {
+      await updateUserProfile(profile, { theme: mode }, memberships);
+    } catch {
+      // Local preference remains applied
+    }
+  };
+
+  const handleResetPassword = async () => {
+    try {
+      await sendPasswordResetEmail(auth, profile.email);
+      showToast('Şifre sıfırlama bağlantısı gönderildi.', 'success');
+    } catch (err) {
+      showToast(getFriendlyErrorMessage(err), 'error');
+    }
+  };
+
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Text style={[styles.heading, { color: colors.text }]}>Profil</Text>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View style={styles.profileRow}>
+            <View style={[styles.avatar, { backgroundColor: colors.accentSoft }]}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.accent }}>
+                {getInitials(profile.fullName)}
+              </Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>
+                {profile.fullName}
+              </Text>
+              <Text style={{ fontSize: 13, color: colors.textSubtle, marginTop: 2 }}>
+                @{profile.username} · {profile.email}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.label, { color: colors.textMuted, marginTop: 18 }]}>Görünen Ad</Text>
+          <TextInput
+            value={fullName}
+            onChangeText={setFullName}
+            maxLength={LIMITS.fullNameMax}
+            style={[styles.input, { backgroundColor: colors.canvas, borderColor: colors.border, color: colors.text }]}
+          />
+
+          <Pressable
+            disabled={busy}
+            onPress={handleSave}
+            style={[styles.primaryBtn, { backgroundColor: colors.accent }]}
+          >
+            {busy ? (
+              <ActivityIndicator color={colors.accentText} size="small" />
+            ) : (
+              <Text style={{ fontSize: 14, fontWeight: '600', color: colors.accentText }}>
+                Değişiklikleri Kaydet
+              </Text>
+            )}
+          </Pressable>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Görünüm</Text>
+          <View style={[styles.segment, { backgroundColor: colors.canvas }]}>
+            {([
+              { mode: 'light', label: 'Açık', Icon: Sun },
+              { mode: 'dark', label: 'Koyu', Icon: Moon },
+              { mode: 'system', label: 'Sistem', Icon: Monitor },
+            ] as const).map(({ mode, label, Icon }) => {
+              const active = themeMode === mode;
+              return (
+                <Pressable
+                  key={mode}
+                  onPress={() => void handleTheme(mode)}
+                  style={[styles.segBtn, active && { backgroundColor: colors.surface }]}
+                >
+                  <Icon size={15} color={active ? colors.text : colors.textSubtle} />
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '600',
+                      color: active ? colors.text : colors.textSubtle,
+                    }}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, gap: 10 }]}>
+          <Pressable
+            onPress={handleResetPassword}
+            style={[styles.actionBtn, { borderColor: colors.border }]}
+          >
+            <KeyRound size={16} color={colors.text} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>
+              Şifre Sıfırlama Bağlantısı Gönder
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void signOut(auth)}
+            style={[styles.actionBtn, { borderColor: colors.dangerSoft, backgroundColor: colors.dangerSoft }]}
+          >
+            <LogOut size={16} color={colors.danger} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.danger }}>
+              Çıkış Yap
+            </Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  scroll: { padding: 18, gap: 14, paddingBottom: 100 },
+  heading: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, marginBottom: 4 },
+  card: { borderRadius: 18, borderWidth: 1, padding: 18 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
+  input: { minHeight: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, fontSize: 15 },
+  primaryBtn: { minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
+  sectionTitle: { fontSize: 15, fontWeight: '700', marginBottom: 12 },
+  segment: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4 },
+  segBtn: { flex: 1, minHeight: 42, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  actionBtn: { minHeight: 46, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+});
