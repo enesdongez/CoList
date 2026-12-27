@@ -1,0 +1,8 @@
+{
+  "hosting": {
+    "site": "colist-enesdongez",
+    "public": "hosting",
+    "cleanUrls": true,
+    "trailingSlash": false
+  }
+}

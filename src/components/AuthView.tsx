@@ -1,3 +1,4 @@
+import logoMark from '../assets/logo-mark.png';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   createUserWithEmailAndPassword,
@@ -514,7 +515,8 @@ export function AuthView({
   return (
     <div className="min-h-screen bg-[#F6F8FA] dark:bg-[#0B0F14] flex flex-col">
       <header className="w-full max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
-        <span className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+        <span className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap">
+          <img src={logoMark} alt="" className="h-7 w-auto" />
           CoList
         </span>
         <button

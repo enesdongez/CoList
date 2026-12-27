@@ -13,6 +13,8 @@ import {
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
+import { AppleSignInButton } from '../../components/AppleSignInButton';
+import { BrandLogo } from '../../components/BrandLogo';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { useApp } from '../../context/AppContext';
 import { auth } from '../../lib/firebase';
@@ -62,13 +64,14 @@ export default function LoginScreen() {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.brand, { color: colors.text }]}>CoList</Text>
+          <BrandLogo />
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.title, { color: colors.text }]}>Tekrar hoş geldiniz</Text>
             <Text style={[styles.sub, { color: colors.textSubtle }]}>
               Aile listelerinize ve aylık harcama özetinize erişin.
             </Text>
 
+            <AppleSignInButton busy={busy} setBusy={setBusy} setError={setError} />
             <GoogleSignInButton busy={busy} setBusy={setBusy} setError={setError} />
 
             <Text style={[styles.label, { color: colors.textMuted }]}>E-posta</Text>
@@ -135,7 +138,6 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   container: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  brand: { fontSize: 28, fontWeight: '800', marginBottom: 20, letterSpacing: -0.5 },
   card: { borderRadius: 24, borderWidth: 1, padding: 22 },
   title: { fontSize: 22, fontWeight: '700' },
   sub: { fontSize: 14, marginTop: 4, marginBottom: 20, lineHeight: 20 },

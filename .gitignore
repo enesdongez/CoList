@@ -13,3 +13,6 @@ mobile/android/
 mobile/ios/
 *.keystore
 *.jks
+
+# Firebase Hosting önbelleği
+.firebase/

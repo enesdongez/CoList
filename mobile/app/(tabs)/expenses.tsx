@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, X } from 'lucide-react-native';
 import { useApp } from '../../context/AppContext';
+import { KeyboardSheet } from '../../components/KeyboardSheet';
 import { createExpense, deleteExpense, updateExpense } from '../../lib/api';
 import {
   EXPENSE_CATEGORIES,
@@ -308,7 +309,7 @@ export default function ExpensesScreen() {
       </ScrollView>
 
       <Modal visible={modalOpen} transparent animationType="slide" onRequestClose={() => setModalOpen(false)}>
-        <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+        <KeyboardSheet>
           <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={styles.modalHeader}>
               <Text style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>
@@ -318,6 +319,7 @@ export default function ExpensesScreen() {
                 <X size={20} color={colors.textMuted} />
               </Pressable>
             </View>
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>
             <TextInput
               value={amount}
               onChangeText={setAmount}
@@ -326,7 +328,7 @@ export default function ExpensesScreen() {
               placeholderTextColor={colors.textSubtle}
               style={[styles.input, { backgroundColor: colors.canvas, borderColor: colors.border, color: colors.text }]}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {EXPENSE_CATEGORIES.map((c) => {
                   const active = category === c;
@@ -358,7 +360,7 @@ export default function ExpensesScreen() {
               placeholderTextColor={colors.textSubtle}
               style={[styles.input, { marginTop: 12, backgroundColor: colors.canvas, borderColor: colors.border, color: colors.text }]}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {acceptedMembers.map((m) => {
                   const active = payerUid === m.uid;
@@ -391,8 +393,9 @@ export default function ExpensesScreen() {
                 {busy ? 'Kaydediliyor...' : 'Kaydet'}
               </Text>
             </Pressable>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardSheet>
       </Modal>
     </SafeAreaView>
   );
@@ -415,8 +418,7 @@ const styles = StyleSheet.create({
   barFill: { height: '100%', borderRadius: 4 },
   expRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
   smallBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 30 },
+  sheet: { flexShrink: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 30 },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   input: { minHeight: 46, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, fontSize: 15 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },

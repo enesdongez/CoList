@@ -73,6 +73,11 @@ service cloud.firestore {
       return !(field in data) || (data[field] is number && data[field] >= 0 && data[field] <= 100000000);
     }
 
+    // Hesap silinirken ortak kayıtlarda kalan ad (mobile/lib/deleteAccount.ts ile aynı olmalı)
+    function deletedUserName() {
+      return 'Silinmiş kullanıcı';
+    }
+
     function memberPath(groupId, uid) {
       return /databases/$(database)/documents/groups/$(groupId)/members/$(uid);
     }
@@ -251,7 +256,11 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'avatarUrl', 'theme', 'updatedAt']);
 
-      allow delete: if false;
+      // Account deletion: profile and username are removed together
+      allow delete: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && !existsAfter(/databases/$(database)/documents/usernames/$(existing().username));
 
       // Per-user group & pending invitation index
       match /memberships/{groupId} {
@@ -292,10 +301,15 @@ service cloud.firestore {
           && isValidUserMembership(incoming(), groupId)
           && incoming().groupId == existing().groupId
           && incoming().invitedBy == existing().invitedBy
-          && incoming().invitedByName == existing().invitedByName
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
+            // Action: Inviter deleting their account removes their name
+            (
+              existing().invitedBy == request.auth.uid
+              && incoming().invitedByName == deletedUserName()
+              && incoming().diff(existing()).affectedKeys().hasOnly(['invitedByName', 'updatedAt'])
+            ) ||
             // Action: Invitee accepting pending invitation atomically
             (
               isOwner(userId)
@@ -343,7 +357,10 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'avatarUrl']);
 
-      allow delete: if false;
+      allow delete: if isVerified()
+        && isValidUsername(username)
+        && existing().uid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
     // ---------------------------------------------------------
@@ -504,10 +521,15 @@ service cloud.firestore {
           && isAcceptedMember(groupId)
           && incoming().listId == existing().listId
           && incoming().createdBy == existing().createdBy
-          && incoming().createdByName == existing().createdByName
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (
+            // Action: Creator deleting their account removes their name
+            (
+              existing().createdBy == request.auth.uid
+              && incoming().createdByName == deletedUserName()
+              && incoming().diff(existing()).affectedKeys().hasOnly(['createdByName', 'assignedToUid', 'assignedToName', 'updatedAt'])
+            ) ||
             // Action: Toggle completion & optionally record final price
             incoming().diff(existing()).affectedKeys().hasOnly(['isCompleted', 'price', 'updatedAt']) ||
             // Action: Edit item details
@@ -552,11 +574,17 @@ service cloud.firestore {
             && existing().userId == request.auth.uid
             && incoming().itemId == existing().itemId
             && incoming().userId == existing().userId
-            && incoming().authorName == existing().authorName
-            && incoming().authorUsername == existing().authorUsername
             && incoming().createdAt == existing().createdAt
             && incoming().updatedAt == request.time
-            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt']);
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['content', 'updatedAt']) ||
+              // Action: Author deleting their account removes their name
+              (
+                incoming().authorName == deletedUserName()
+                && incoming().authorUsername == 'silinmis_kullanici'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['authorName', 'authorUsername', 'updatedAt'])
+              )
+            );
 
           allow delete: if isVerified()
             && isValidId(groupId)

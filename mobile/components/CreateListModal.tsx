@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
@@ -13,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
+import { KeyboardSheet } from './KeyboardSheet';
 import { createSharedList } from '../lib/api';
 import { LIMITS, LIST_ICON_OPTIONS, LIST_TYPES } from '../lib/constants';
 import { getFriendlyErrorMessage } from '../lib/firestoreError';
@@ -73,7 +73,7 @@ export function CreateListModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardSheet>
         <View
           style={[
             styles.sheet,
@@ -173,14 +173,13 @@ export function CreateListModal({
             )}
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSheet>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20 },
+  sheet: { flexShrink: 1, maxHeight: '92%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 12, fontWeight: '600', marginTop: 16, marginBottom: 8 },

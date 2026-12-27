@@ -1,23 +1,51 @@
 {
   "expo": {
     "name": "CoList",
-    "slug": "yuvam",
+    "slug": "colist",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "yuvam",
+    "scheme": "colist",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.company.colist"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.enesdongez.colist",
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
-      "package": "com.company.colist",
-      "edgeToEdgeEnabled": true
+      "package": "com.enesdongez.colist",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      "expo-web-browser",
+      "expo-apple-authentication",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0B0F14"
+          }
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": false
+    },
+    "icon": "./assets/icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "48ba10f5-80c8-4f30-b097-dfb377482c7b"
+      }
     }
   }
 }

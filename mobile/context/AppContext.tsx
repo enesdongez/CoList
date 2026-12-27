@@ -18,8 +18,8 @@ import type {
   UserPrivate,
 } from '../types/models';
 
-const ACTIVE_GROUP_KEY = 'yuvam_active_group_id';
-const THEME_KEY = 'yuvam_theme_mode';
+const ACTIVE_GROUP_KEY = 'colist_active_group_id';
+const THEME_KEY = 'colist_theme_mode';
 
 interface AppContextValue {
   authReady: boolean;

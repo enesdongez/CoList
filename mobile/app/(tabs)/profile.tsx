@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,11 +10,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { openBrowserAsync } from 'expo-web-browser';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
-import { KeyRound, LogOut, Monitor, Moon, Sun } from 'lucide-react-native';
+import { KeyRound, LogOut, ShieldCheck, Monitor, Moon, Sun, Trash2 } from 'lucide-react-native';
 import { useApp } from '../../context/AppContext';
 import { updateUserProfile } from '../../lib/api';
-import { getInitials, LIMITS } from '../../lib/constants';
+import { getInitials, LIMITS, PRIVACY_URL } from '../../lib/constants';
+import { deleteAccount } from '../../lib/deleteAccount';
 import { auth } from '../../lib/firebase';
 import { getFriendlyErrorMessage } from '../../lib/firestoreError';
 import type { ThemeMode } from '../../types/models';
@@ -22,6 +25,7 @@ export default function ProfileScreen() {
   const { profile, memberships, themeMode, setThemeMode, colors, showToast } = useApp();
   const [fullName, setFullName] = useState('');
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (profile) setFullName(profile.fullName);
@@ -59,9 +63,38 @@ export default function ProfileScreen() {
     }
   };
 
+  const runDeleteAccount = async () => {
+    if (!auth.currentUser) return;
+    setDeleting(true);
+    try {
+      const deleted = await deleteAccount(auth.currentUser, profile);
+      if (deleted) showToast('Hesabınız silindi.', 'success');
+    } catch (err) {
+      showToast(getFriendlyErrorMessage(err), 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    Alert.alert(
+      'Hesabınız silinsin mi?',
+      'Profiliniz ve giriş hesabınız kalıcı olarak silinir. Tek üyesi olduğunuz gruplar tüm içeriğiyle silinir. ' +
+        'Ortak gruplardaki kayıtlarınız kalır, adınızın yerine “Silinmiş kullanıcı” yazar. Bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Hesabımı Sil', style: 'destructive', onPress: () => void runDeleteAccount() },
+      ],
+    );
+  };
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <Text style={[styles.heading, { color: colors.text }]}>Profil</Text>
 
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -146,12 +179,35 @@ export default function ProfileScreen() {
             </Text>
           </Pressable>
           <Pressable
+            accessibilityRole="link"
+            onPress={() => void openBrowserAsync(PRIVACY_URL)}
+            style={[styles.actionBtn, { borderColor: colors.border }]}
+          >
+            <ShieldCheck size={16} color={colors.text} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Gizlilik Politikası</Text>
+          </Pressable>
+          <Pressable
             onPress={() => void signOut(auth)}
             style={[styles.actionBtn, { borderColor: colors.dangerSoft, backgroundColor: colors.dangerSoft }]}
           >
             <LogOut size={16} color={colors.danger} />
             <Text style={{ fontSize: 14, fontWeight: '600', color: colors.danger }}>
               Çıkış Yap
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            disabled={deleting}
+            onPress={confirmDeleteAccount}
+            style={[styles.actionBtn, { borderColor: colors.border, opacity: deleting ? 0.6 : 1 }]}
+          >
+            {deleting ? (
+              <ActivityIndicator color={colors.danger} size="small" />
+            ) : (
+              <Trash2 size={16} color={colors.danger} />
+            )}
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.danger }}>
+              {deleting ? 'Hesap siliniyor…' : 'Hesabımı Sil'}
             </Text>
           </Pressable>
         </View>

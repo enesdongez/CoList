@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
+import { KeyboardSheet } from './KeyboardSheet';
 import { EXPENSE_CATEGORIES, getTodayDateStr, LIMITS } from '../lib/constants';
 import type { ListItem } from '../types/models';
 
@@ -94,7 +95,7 @@ export function CompleteExpenseModal({
 
   return (
     <Modal visible={Boolean(item)} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardSheet>
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
           <View style={styles.header}>
@@ -109,6 +110,7 @@ export function CompleteExpenseModal({
             </Pressable>
           </View>
 
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>
           <Text style={[styles.label, { color: colors.textMuted }]}>Tutar (TL)</Text>
           <TextInput
             keyboardType="decimal-pad"
@@ -123,7 +125,7 @@ export function CompleteExpenseModal({
           />
 
           <Text style={[styles.label, { color: colors.textMuted, marginTop: 12 }]}>Kategori</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
+          <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginBottom: 4 }}>
             <View style={styles.chipRow}>
               {EXPENSE_CATEGORIES.map((c) => {
                 const active = category === c;
@@ -155,7 +157,7 @@ export function CompleteExpenseModal({
           </ScrollView>
 
           <Text style={[styles.label, { color: colors.textMuted, marginTop: 10 }]}>Ödeyen Kişi</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
             <View style={styles.chipRow}>
               {acceptedMembers.map((m) => {
                 const active = payerUid === m.uid;
@@ -212,15 +214,16 @@ export function CompleteExpenseModal({
               )}
             </Pressable>
           </View>
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardSheet>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    flexShrink: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,

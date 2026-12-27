@@ -164,7 +164,11 @@ export default function ListsScreen() {
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           <View style={[styles.addBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <TextInput
               value={newItemTitle}

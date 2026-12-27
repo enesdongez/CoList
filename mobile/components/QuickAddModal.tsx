@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
+import { KeyboardSheet } from './KeyboardSheet';
 import { createExpense, createListItem } from '../lib/api';
 import { EXPENSE_CATEGORIES, getTodayDateStr, LIMITS } from '../lib/constants';
 import { getFriendlyErrorMessage } from '../lib/firestoreError';
@@ -115,7 +116,7 @@ export function QuickAddModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardSheet>
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
           <View style={styles.header}>
@@ -125,6 +126,7 @@ export function QuickAddModal({
             </Pressable>
           </View>
 
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>
           <View style={[styles.segment, { backgroundColor: colors.canvas }]}>
             {(['item', 'expense'] as const).map((t) => {
               const active = tab === t;
@@ -153,7 +155,7 @@ export function QuickAddModal({
 
           {tab === 'item' ? (
             <View style={{ gap: 12 }}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
                 <View style={styles.chipRow}>
                   <Pressable
                     onPress={onCreateList}
@@ -241,7 +243,7 @@ export function QuickAddModal({
                 placeholderTextColor={colors.textSubtle}
                 style={[styles.input, { backgroundColor: colors.canvas, borderColor: colors.border, color: colors.text }]}
               />
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false}>
                 <View style={styles.chipRow}>
                   {EXPENSE_CATEGORIES.map((c) => {
                     const active = category === c;
@@ -297,15 +299,16 @@ export function QuickAddModal({
               </Pressable>
             </View>
           )}
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardSheet>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    flexShrink: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,

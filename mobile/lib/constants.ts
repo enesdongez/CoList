@@ -1,5 +1,7 @@
 import type { ListType } from '../types/models';
 
+export const PRIVACY_URL = 'https://colist-enesdongez.web.app/gizlilik';
+
 export const LIMITS = {
   usernameMin: 3,
   usernameMax: 20,

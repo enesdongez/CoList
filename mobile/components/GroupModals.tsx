@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { Check, Plus, Search, UserPlus, X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
+import { KeyboardSheet } from './KeyboardSheet';
 import { createFamilyGroup, inviteMemberByUsername, searchUsersByUsername } from '../lib/api';
 import { getInitials, LIMITS } from '../lib/constants';
 import { getFriendlyErrorMessage } from '../lib/firestoreError';
@@ -49,7 +50,7 @@ export function CreateGroupModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardSheet>
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
           <View style={styles.header}>
@@ -59,6 +60,7 @@ export function CreateGroupModal({
             </Pressable>
           </View>
 
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }}>
           <Text style={[styles.label, { color: colors.textMuted }]}>Grup Adı</Text>
           <TextInput
             value={name}
@@ -103,8 +105,9 @@ export function CreateGroupModal({
               )}
             </Pressable>
           </View>
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardSheet>
     </Modal>
   );
 }
@@ -167,7 +170,7 @@ export function InviteMemberModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardSheet>
         <View
           style={[
             styles.sheet,
@@ -222,7 +225,7 @@ export function InviteMemberModal({
             </Text>
           ) : null}
 
-          <ScrollView style={{ marginTop: 12 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ marginTop: 12 }}>
             {results.map((u) => {
               const status = existingMap.get(u.uid);
               return (
@@ -264,7 +267,7 @@ export function InviteMemberModal({
             ) : null}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardSheet>
     </Modal>
   );
 }
@@ -282,7 +285,7 @@ export function GroupPickerModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
+      <KeyboardSheet>
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
           <View style={styles.header}>
@@ -324,14 +327,14 @@ export function GroupPickerModal({
             </Text>
           </Pressable>
         </View>
-      </View>
+      </KeyboardSheet>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    flexShrink: 1,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,

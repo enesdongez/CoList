@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
@@ -15,6 +14,7 @@ import {
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { ExternalLink, Pencil, Send, Trash2, X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
+import { KeyboardSheet } from './KeyboardSheet';
 import {
   addItemNote,
   deleteItemNote,
@@ -168,10 +168,7 @@ export function ItemDetailModal({
 
   return (
     <Modal visible={Boolean(item)} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-      >
+      <KeyboardSheet>
         <View style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.handle, { backgroundColor: colors.border }]} />
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
@@ -186,7 +183,7 @@ export function ItemDetailModal({
             </Pressable>
           </View>
 
-          <ScrollView style={styles.scroll} contentContainerStyle={{ paddingBottom: 20 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={{ paddingBottom: 20 }}>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionLabel, { color: colors.textSubtle }]}>Detaylar</Text>
               {!editingItem ? (
@@ -368,44 +365,47 @@ export function ItemDetailModal({
             )}
           </ScrollView>
 
-          <View style={[styles.composerWrap, { borderTopColor: colors.border }]}>
-            <View style={styles.composerRow}>
-              <TextInput
-                value={newNote}
-                onChangeText={setNewNote}
-                maxLength={LIMITS.noteContentMax}
-                placeholder="Not ekleyin..."
-                placeholderTextColor={colors.textSubtle}
-                style={[
-                  styles.composerInput,
-                  { backgroundColor: colors.canvas, borderColor: colors.border, color: colors.text },
-                ]}
-              />
-              <Pressable
-                disabled={busy || !newNote.trim()}
-                onPress={handleAddNote}
-                style={[
-                  styles.sendBtn,
-                  { backgroundColor: colors.accent, opacity: busy || !newNote.trim() ? 0.5 : 1 },
-                ]}
-              >
-                <Send size={18} color={colors.accentText} />
+          {/* Düzenlerken klavyeyle birlikte form alanına yer kalsın */}
+          {editingItem ? null : (
+            <View style={[styles.composerWrap, { borderTopColor: colors.border }]}>
+              <View style={styles.composerRow}>
+                <TextInput
+                  value={newNote}
+                  onChangeText={setNewNote}
+                  maxLength={LIMITS.noteContentMax}
+                  placeholder="Not ekleyin..."
+                  placeholderTextColor={colors.textSubtle}
+                  style={[
+                    styles.composerInput,
+                    { backgroundColor: colors.canvas, borderColor: colors.border, color: colors.text },
+                  ]}
+                />
+                <Pressable
+                  disabled={busy || !newNote.trim()}
+                  onPress={handleAddNote}
+                  style={[
+                    styles.sendBtn,
+                    { backgroundColor: colors.accent, opacity: busy || !newNote.trim() ? 0.5 : 1 },
+                  ]}
+                >
+                  <Send size={18} color={colors.accentText} />
+                </Pressable>
+              </View>
+              <Pressable onPress={handleDeleteItem} style={styles.deleteItemRow}>
+                <Trash2 size={14} color={colors.danger} />
+                <Text style={{ fontSize: 12, color: colors.danger, fontWeight: '500' }}>Maddeyi sil</Text>
               </Pressable>
             </View>
-            <Pressable onPress={handleDeleteItem} style={styles.deleteItemRow}>
-              <Trash2 size={14} color={colors.danger} />
-              <Text style={{ fontSize: 12, color: colors.danger, fontWeight: '500' }}>Maddeyi sil</Text>
-            </Pressable>
-          </View>
+          )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSheet>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end' },
   sheet: {
+    flexShrink: 1,
     height: '88%',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,

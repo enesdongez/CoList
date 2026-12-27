@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import logoMark from './assets/logo-mark.png';
 import {
   collection,
   doc,
@@ -45,8 +46,8 @@ import { ListsView } from './components/ListsView';
 import { ProfileView } from './components/ProfileView';
 import { QuickAddModal } from './components/QuickAddModal';
 
-const ACTIVE_GROUP_KEY = 'yuvam_active_group_id';
-const THEME_STORAGE_KEY = 'yuvam_theme_mode';
+const ACTIVE_GROUP_KEY = 'colist_active_group_id';
+const THEME_STORAGE_KEY = 'colist_theme_mode';
 
 function resolveIsDark(mode: ThemeMode): boolean {
   if (mode === 'dark') return true;
@@ -367,7 +368,8 @@ function CoListApp() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 border-r border-[#E4E9F0] dark:border-[#222B38] bg-white dark:bg-[#131922] sticky top-0 h-screen p-5">
         <div className="flex items-center justify-between mb-6">
-          <span className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <span className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <img src={logoMark} alt="" className="h-7 w-auto" />
             CoList
           </span>
           <button
@@ -450,7 +452,8 @@ function CoListApp() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Mobile Top Bar */}
         <header className="lg:hidden sticky top-0 z-30 h-14 px-4 bg-white/90 dark:bg-[#131922]/90 backdrop-blur-md border-b border-[#E4E9F0] dark:border-[#222B38] flex items-center justify-between gap-3">
-          <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 shrink-0">
+          <span className="flex items-center gap-2 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 shrink-0">
+            <img src={logoMark} alt="" className="h-7 w-auto" />
             CoList
           </span>
           <div className="flex items-center gap-1.5 min-w-0">
