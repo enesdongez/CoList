@@ -177,7 +177,7 @@ groups/{groupId}
 
 - [ ] Web'de yeni grup hâlâ 4 hazır listeyle geliyor (`src/lib/api.ts`, `DEFAULT_LIST_SEEDS`).
 - [ ] Mobilde `npm run typecheck` 1 hata veriyor (`app/_layout.tsx`). Çalışmayı engellemiyor.
-- [ ] Google Play hazırlığı `android-play` dalında. SDK 58 Android derlemesi emülatörde açılıyor; giriş sonrası ekranlar ve hesap silme Android'de henüz denenmedi.
+- [ ] Google Play hazırlığı sürüyor (kod `main` dalında). SDK 58 Android derlemesi emülatörde açılıyor; giriş sonrası ekranlar ve hesap silme Android'de henüz denenmedi.
 - [ ] Google incelemesi için Apple'a verilenden ayrı bir örnek hesap aç.
 - [ ] Apple, 1.0.0 (derleme 5) için Yönerge 2.1 ile ek bilgi ve gerçek iPhone'da ekran kaydı istedi (27 Aralık 2026). Cevap taslağı `store/apple-inceleme-cevabi.txt`. Yönerge 1.2 için bildirme, engelleme ve kelime filtresi eklendi; sıradaki adımlar: `firestore.rules` ve `hosting/` yayını, yeni iOS derlemesi, gerçek iPhone'da deneme ve ekran kaydı. İnceleme bitene kadar mevcut Firebase projesine, örnek hesaba ve `hosting/` sayfalarına dokunma.
 - [ ] Firebase projesi kişisel olmayan bir Google kuruluşuna bağlı. Onaydan sonra kişisel hesapla açılacak yeni projeye taşınacak: ayar dosyaları, kurallar, giriş yöntemleri, hosting adresi ve yeni derleme gerekir.
