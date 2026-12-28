@@ -97,6 +97,11 @@ service cloud.firestore {
         && get(memberPath(groupId, request.auth.uid)).data.role == 'admin';
     }
 
+    // Davet edilen kişi davet edeni engellediyse davet yazılamaz
+    function isBlockedBy(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)/blocks/$(request.auth.uid));
+    }
+
     // ---------------------------------------------------------
     // 2. Entity Validation Blueprints (Anti-Update-Gap)
     // ---------------------------------------------------------
@@ -262,6 +267,23 @@ service cloud.firestore {
         && isOwner(userId)
         && !existsAfter(/databases/$(database)/documents/usernames/$(existing().username));
 
+      // Engellenen kişiler: yalnızca sahibi okur ve değiştirir
+      match /blocks/{blockedUid} {
+        allow get, list: if isValidId(userId) && isOwner(userId);
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(blockedUid)
+          && isOwner(userId)
+          && blockedUid != userId
+          && incoming().keys().hasAll(['uid', 'fullName', 'createdAt'])
+          && incoming().keys().hasOnly(['uid', 'fullName', 'createdAt'])
+          && incoming().uid == blockedUid
+          && incoming().fullName is string && incoming().fullName.size() >= 1 && incoming().fullName.size() <= 60
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isValidId(userId) && isValidId(blockedUid) && isOwner(userId);
+      }
+
       // Per-user group & pending invitation index
       match /memberships/{groupId} {
         allow get: if isValidId(userId) && isValidId(groupId) && isOwner(userId);
@@ -290,6 +312,7 @@ service cloud.firestore {
               && incoming().status == 'pending'
               && incoming().invitedBy == request.auth.uid
               && isAcceptedMember(groupId)
+              && !isBlockedBy(userId)
               && getAfter(memberPath(groupId, userId)).data.status == 'pending'
               && getAfter(memberPath(groupId, userId)).data.invitedBy == request.auth.uid
             )
@@ -364,6 +387,31 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------
+    // İçerik ve kullanıcı bildirimleri: uygulamadan yalnızca eklenir, Firebase Console'dan okunur
+    // ---------------------------------------------------------
+    match /reports/{reportId} {
+      allow read, update, delete: if false;
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && incoming().keys().hasAll(['reporterUid', 'reportedUid', 'reportedName', 'groupId', 'targetType', 'targetPath', 'content', 'reason', 'details', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['reporterUid', 'reportedUid', 'reportedName', 'groupId', 'targetType', 'targetPath', 'content', 'reason', 'details', 'status', 'createdAt'])
+        && incoming().reporterUid == request.auth.uid
+        && isValidId(incoming().reportedUid)
+        && incoming().reportedUid != request.auth.uid
+        && incoming().reportedName is string && incoming().reportedName.size() <= 60
+        && isValidId(incoming().groupId)
+        && incoming().targetType in ['item', 'note', 'member', 'invite']
+        && incoming().targetPath is string && incoming().targetPath.size() <= 600
+        && incoming().content is string && incoming().content.size() <= 2000
+        && incoming().reason in ['abuse', 'inappropriate', 'spam', 'other']
+        && incoming().details is string && incoming().details.size() <= 500
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        // Bildiren kişi grubun üyesi veya davetlisi olmalı
+        && exists(memberPath(incoming().groupId, request.auth.uid));
+    }
+
+    // ---------------------------------------------------------
     // 5. Family Groups (/groups/{groupId}) & Subcollections
     // ---------------------------------------------------------
     match /groups/{groupId} {
@@ -421,6 +469,7 @@ service cloud.firestore {
               && incoming().status == 'pending'
               && incoming().invitedBy == request.auth.uid
               && isAcceptedMember(groupId)
+              && !isBlockedBy(memberUid)
               && exists(/databases/$(database)/documents/usernames/$(incoming().username))
               && get(/databases/$(database)/documents/usernames/$(incoming().username)).data.uid == memberUid
               && getAfter(membershipPath(memberUid, groupId)).data.status == 'pending'

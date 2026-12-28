@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check, LogOut, Plus, Shield, Trash2, UserPlus, X } from 'lucide-react-native';
+import { Check, Ellipsis, LogOut, Plus, Shield, Trash2, UserPlus, X } from 'lucide-react-native';
 import { useApp } from '../../context/AppContext';
 import {
   acceptGroupInvite,
@@ -10,7 +10,10 @@ import {
 } from '../../lib/api';
 import { getInitials } from '../../lib/constants';
 import { getFriendlyErrorMessage } from '../../lib/firestoreError';
+import { unblockUser } from '../../lib/moderation';
 import { CreateGroupModal, InviteMemberModal } from '../../components/GroupModals';
+import { ReportModal } from '../../components/ReportModal';
+import type { ReportTarget } from '../../types/models';
 
 export default function FamilyScreen() {
   const {
@@ -21,6 +24,8 @@ export default function FamilyScreen() {
     activeMembership,
     isAdmin,
     members,
+    blockedUids,
+    blockPerson,
     selectGroup,
     colors,
     showToast,
@@ -28,6 +33,7 @@ export default function FamilyScreen() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
 
   const handleAccept = async (groupId: string, name: string) => {
     if (!profile) return;
@@ -48,6 +54,50 @@ export default function FamilyScreen() {
     } catch (err) {
       showToast(getFriendlyErrorMessage(err), 'error');
     }
+  };
+
+  const confirmBlock = (person: { uid: string; name: string }) => {
+    Alert.alert(
+      `${person.name} engellensin mi?`,
+      'Sizi gruplara davet edemez, eklediği maddeleri ve notları görmezsiniz. Grup toplamı doğru kalsın diye harcamaları görünür. Engeli Profil sekmesinden kaldırabilirsiniz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Engelle',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await blockPerson(person);
+              showToast(`${person.name} engellendi.`, 'success');
+            } catch (err) {
+              showToast(getFriendlyErrorMessage(err), 'error');
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  const handleUnblock = async (person: { uid: string; name: string }) => {
+    if (!profile) return;
+    try {
+      await unblockUser(profile.uid, person.uid);
+      showToast(`${person.name} için engel kaldırıldı.`, 'success');
+    } catch (err) {
+      showToast(getFriendlyErrorMessage(err), 'error');
+    }
+  };
+
+  // Android'de Alert en fazla 3 düğme gösterir.
+  const openPersonMenu = (target: ReportTarget) => {
+    const blocked = blockedUids.has(target.uid);
+    Alert.alert(target.name, undefined, [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Bildir', onPress: () => setReportTarget(target) },
+      blocked
+        ? { text: 'Engeli Kaldır', onPress: () => void handleUnblock(target) }
+        : { text: 'Engelle', style: 'destructive', onPress: () => confirmBlock(target) },
+    ]);
   };
 
   const handleLeave = () => {
@@ -103,6 +153,23 @@ export default function FamilyScreen() {
                     {inv.invitedByName} davet etti
                   </Text>
                 </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Daveti bildir veya kişiyi engelle"
+                  onPress={() =>
+                    openPersonMenu({
+                      type: 'invite',
+                      uid: inv.invitedBy,
+                      name: inv.invitedByName,
+                      groupId: inv.groupId,
+                      path: `users/${profile?.uid}/memberships/${inv.groupId}`,
+                      content: `Grup daveti: ${inv.groupName}`,
+                    })
+                  }
+                  style={styles.smallBtn}
+                >
+                  <Ellipsis size={18} color={colors.textMuted} />
+                </Pressable>
                 <Pressable
                   onPress={() => handleDecline(inv.groupId)}
                   style={[styles.iconCircle, { borderColor: colors.border }]}
@@ -189,6 +256,7 @@ export default function FamilyScreen() {
                     <Text style={{ fontSize: 12, color: colors.textSubtle, marginTop: 2 }}>
                       @{m.username} · {m.role === 'admin' ? 'Yönetici' : 'Üye'}
                       {m.status === 'pending' ? ' · Bekliyor' : ''}
+                      {blockedUids.has(m.uid) ? ' · Engellendi' : ''}
                     </Text>
                   </View>
                   {isAdmin && !isSelf ? (
@@ -224,6 +292,25 @@ export default function FamilyScreen() {
                       </Pressable>
                     </View>
                   ) : null}
+                  {isSelf ? null : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${m.fullName}: bildir veya engelle`}
+                      onPress={() =>
+                        openPersonMenu({
+                          type: 'member',
+                          uid: m.uid,
+                          name: m.fullName,
+                          groupId: activeMembership.groupId,
+                          path: `groups/${activeMembership.groupId}/members/${m.uid}`,
+                          content: `Kullanıcı: ${m.fullName} (@${m.username})`,
+                        })
+                      }
+                      style={styles.smallBtn}
+                    >
+                      <Ellipsis size={18} color={colors.textMuted} />
+                    </Pressable>
+                  )}
                 </View>
               );
             })}
@@ -246,6 +333,7 @@ export default function FamilyScreen() {
 
       <CreateGroupModal visible={createOpen} onClose={() => setCreateOpen(false)} onCreated={selectGroup} />
       <InviteMemberModal visible={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </SafeAreaView>
   );
 }

@@ -103,6 +103,23 @@ export interface Expense {
   updatedAt?: Timestamp | null;
 }
 
+export interface BlockedUser {
+  uid: string;
+  fullName: string;
+  createdAt?: Timestamp | null;
+}
+
+export type ReportReason = 'abuse' | 'inappropriate' | 'spam' | 'other';
+
+export interface ReportTarget {
+  type: 'item' | 'note' | 'member' | 'invite';
+  uid: string;
+  name: string;
+  groupId: string;
+  path: string;
+  content: string;
+}
+
 export interface ToastMessage {
   id: number;
   text: string;

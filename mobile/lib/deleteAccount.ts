@@ -141,6 +141,8 @@ export async function deleteAccountData(profile: Pick<UserPrivate, 'uid' | 'user
     for (const d of snap.docs) {
       await leaveGroupForDeletion((d.data() as UserMembership).groupId, uid);
     }
+    const blocks = await getDocsFromServer(collection(db, 'users', uid, 'blocks'));
+    await commitInChunks(blocks.docs.map((d) => removeDoc(d.ref)));
     const batch = writeBatch(db);
     batch.delete(doc(db, 'usernames', username));
     batch.delete(doc(db, 'users', uid));

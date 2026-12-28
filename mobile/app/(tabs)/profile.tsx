@@ -12,17 +12,18 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { openBrowserAsync } from 'expo-web-browser';
 import { sendPasswordResetEmail, signOut } from 'firebase/auth';
-import { KeyRound, LogOut, ShieldCheck, Monitor, Moon, Sun, Trash2 } from 'lucide-react-native';
+import { KeyRound, LifeBuoy, LogOut, ScrollText, ShieldCheck, Monitor, Moon, Sun, Trash2 } from 'lucide-react-native';
 import { useApp } from '../../context/AppContext';
 import { updateUserProfile } from '../../lib/api';
-import { getInitials, LIMITS, PRIVACY_URL } from '../../lib/constants';
+import { getInitials, LIMITS, PRIVACY_URL, RULES_URL, SUPPORT_URL } from '../../lib/constants';
 import { deleteAccount } from '../../lib/deleteAccount';
 import { auth } from '../../lib/firebase';
 import { getFriendlyErrorMessage } from '../../lib/firestoreError';
+import { unblockUser } from '../../lib/moderation';
 import type { ThemeMode } from '../../types/models';
 
 export default function ProfileScreen() {
-  const { profile, memberships, themeMode, setThemeMode, colors, showToast } = useApp();
+  const { profile, memberships, blockedUsers, themeMode, setThemeMode, colors, showToast } = useApp();
   const [fullName, setFullName] = useState('');
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -58,6 +59,15 @@ export default function ProfileScreen() {
     try {
       await sendPasswordResetEmail(auth, profile.email);
       showToast('Şifre sıfırlama bağlantısı gönderildi.', 'success');
+    } catch (err) {
+      showToast(getFriendlyErrorMessage(err), 'error');
+    }
+  };
+
+  const handleUnblock = async (blockedUid: string, name: string) => {
+    try {
+      await unblockUser(profile.uid, blockedUid);
+      showToast(`${name} için engel kaldırıldı.`, 'success');
     } catch (err) {
       showToast(getFriendlyErrorMessage(err), 'error');
     }
@@ -168,6 +178,29 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 6 }]}>Engellenen Kişiler</Text>
+          {blockedUsers.length === 0 ? (
+            <Text style={{ fontSize: 13, color: colors.textSubtle }}>Engellediğiniz kimse yok.</Text>
+          ) : (
+            blockedUsers.map((b) => (
+              <View key={b.uid} style={styles.blockedRow}>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, fontWeight: '600', color: colors.text }}>
+                  {b.fullName}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${b.fullName} için engeli kaldır`}
+                  onPress={() => void handleUnblock(b.uid, b.fullName)}
+                  style={styles.unblockBtn}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '600', color: colors.accent }}>Engeli Kaldır</Text>
+                </Pressable>
+              </View>
+            ))
+          )}
+        </View>
+
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, gap: 10 }]}>
           <Pressable
             onPress={handleResetPassword}
@@ -185,6 +218,22 @@ export default function ProfileScreen() {
           >
             <ShieldCheck size={16} color={colors.text} />
             <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Gizlilik Politikası</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void openBrowserAsync(RULES_URL)}
+            style={[styles.actionBtn, { borderColor: colors.border }]}
+          >
+            <ScrollText size={16} color={colors.text} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Topluluk Kuralları</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void openBrowserAsync(SUPPORT_URL)}
+            style={[styles.actionBtn, { borderColor: colors.border }]}
+          >
+            <LifeBuoy size={16} color={colors.text} />
+            <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Destek ve İletişim</Text>
           </Pressable>
           <Pressable
             onPress={() => void signOut(auth)}
@@ -229,5 +278,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 15, fontWeight: '700', marginBottom: 12 },
   segment: { flexDirection: 'row', borderRadius: 12, padding: 4, gap: 4 },
   segBtn: { flex: 1, minHeight: 42, borderRadius: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  blockedRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  unblockBtn: { minHeight: 44, justifyContent: 'center' },
   actionBtn: { minHeight: 46, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
 });

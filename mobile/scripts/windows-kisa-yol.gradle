@@ -1,0 +1,11 @@
+// Windows'un 260 karakterlik yol sınırı C++ derlemesini bozuyor. Yalnızca Windows'ta, `-I` ile verilir (bkz. CLAUDE.md).
+// PATH_MAX 128 gibi düşük bir değer olursa CMake kısaltmayı atlar.
+allprojects { p ->
+  def shorten = {
+    p.android.externalNativeBuild.cmake.buildStagingDirectory =
+      new File(System.getProperty("user.home"), ".cxx-colist/" + p.name)
+    p.android.defaultConfig.externalNativeBuild.cmake.arguments("-DCMAKE_OBJECT_PATH_MAX=240")
+  }
+  p.plugins.withId("com.android.library", { shorten() })
+  p.plugins.withId("com.android.application", { shorten() })
+}

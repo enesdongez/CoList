@@ -63,11 +63,18 @@ cd mobile
 npx eas-cli@latest build --platform ios --profile production --auto-submit
 ```
 
+**Google Play (AAB)** — Yine EAS'ta derlenir. Komutları `mobile` içinde çalıştır, kökte çalışırsa yanlış bir EAS projesi açar.
+
+```powershell
+cd mobile
+npx eas-cli@latest build --platform android --profile production
+```
+
 **Bağımsız APK** (Metro gerekmez, kod değişince yeniden derlenir)
 
 ```powershell
 cd mobile\android          # klasör yoksa önce mobile içinde: npx expo prebuild --platform android
-.\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=x86_64
+.\gradlew.bat -I ..\scripts\windows-kisa-yol.gradle :app:assembleRelease -PreactNativeArchitectures=x86_64
 ```
 
 - Çıktı: `mobile/android/app/build/outputs/apk/release/app-release.apk`
@@ -86,6 +93,8 @@ cd mobile\android          # klasör yoksa önce mobile içinde: npx expo prebui
 | Canlı veri ve ortak durum (`useApp()`) | `context/AppContext.tsx` |
 | Veritabanına yazma ve silme | `lib/api.ts` |
 | Hesap silme | `lib/deleteAccount.ts` |
+| Bildirme ve engelleme | `lib/moderation.ts`, `components/ReportModal.tsx` |
+| Uygunsuz kelime filtresi | `lib/contentFilter.ts` (web'deki kopyasıyla aynı kalmalı) |
 | Google ile giriş | `lib/googleAuth.ts` |
 | Apple ile giriş | `lib/appleAuth.ts` |
 | Uygulama ikonu ve açılış ekranı | `assets/`, `app.json` |
@@ -101,6 +110,8 @@ cd mobile\android          # klasör yoksa önce mobile içinde: npx expo prebui
 ```
 users/{uid}                    profil (sadece sahibi okur)
   memberships/{groupId}        kullanıcının grupları ve davetleri
+  blocks/{uid}                 kullanıcının engellediği kişiler
+reports/{id}                   bildirimler (uygulamadan okunamaz, Firebase Console'dan bakılır)
 usernames/{kullanici_adi}      kullanıcı adıyla arama
 groups/{groupId}
   members/{uid}
@@ -132,8 +143,13 @@ groups/{groupId}
   Ekrandan çağrılan `lib/api.ts` işlemleri ise `handleFirestoreError` ile fırlatır, ekran yakalayıp gösterir.
 - **Sunucu onayını bekle:** Yeni üyelik, sunucu onaylamadan aktif sayılmaz. Yoksa grup verisi izin hatası verir.
 - **Hesap silme:** Ortak kayıtlar kalır, ad yerine "Silinmiş kullanıcı" yazar. Tek kişilik grup tamamen silinir. Bu ad `firestore.rules` içinde de geçer.
+- **Bildirme ve engelleme:** Engelleyen kişiye davet göndermeyi `firestore.rules` engeller. Engellenen kişinin maddeleri ve notları gizlenir, harcamaları toplam bozulmasın diye görünür.
+- **Bildirimleri takip et:** Uyarı gelmez. Firebase Console'da `reports` koleksiyonuna her gün bak, kötüye kullananı Authentication sekmesinden devre dışı bırak.
+- **İç içe pencere:** Açık bir `Modal` üstüne ikinci pencere açılacaksa onu birincinin içine yerleştir, yoksa iOS'ta görünmez.
 - **iPad desteği kapalı:** İlk sürüm yalnızca iPhone için (`supportsTablet: false`). Destekli yayınlanırsa sonradan kaldırılamaz.
 - **Klavye:** İçinde yazı alanı olan alttan açılır pencerelerde `components/KeyboardSheet.tsx` kullan. Pencere stilinde `flexShrink: 1`, formda `ScrollView` olmalı.
+- **Tam ekran formlar:** `KeyboardAvoidingView` iki platformda da `behavior="padding"` olmalı, yoksa Android'de klavye alanları kapatır.
+- **Android izinleri:** Kullanılmayan izinler `app.json` içindeki `blockedPermissions` ile kapalı. Depolama gerektiren bir özellik eklersen oradan çıkar.
 - **Alt boşluk:** Ekranın altına sabitlenen öğelerde `useSafeAreaInsets()` kullan.
 - `mobile/android/` üretilen klasördür ve git'te yoktur. Kalıcı ayarları `mobile/app.json`'a yaz.
 
@@ -148,28 +164,36 @@ groups/{groupId}
 | `npm install` ERESOLVE | `--force` kullanma, çakışan paketi uyumlu sürüme çek. |
 | iOS derlemesinde `WORKLETS_STABLE_API_TARGET` | `react-native-worklets` / `reanimated` Expo'nun sürümünden yeni. `npx expo install --check` ile düzelt, `mobile/package.json`'dan silme. |
 | EAS "Install dependencies" hatası | Kilit dosyası buluttaki npm 10 ile uyumsuz. `mobile` içinde `npx npm@10 install --package-lock-only` çalıştır, yeniden derle. |
+| EAS Android derlemesinde Maven `429 Too Many Requests` | Hazır Expo modülleri Maven'e soruluyor. `mobile/package.json` içindeki `autolinking.android.buildFromSource` bunu önler, silme. |
 | `query-string` bulunamadı | `expo-router` bunu bildirmeden kullanıyor. `mobile/package.json`'dan silme. |
 | `react-dom` ERESOLVE | `mobile/package.json` içindeki `react-dom`, `react` ile aynı sürümde kalmalı. Uygulama kullanmıyor ama silme. |
 | Yeni veritabanında "yetkiniz yok" | Kurallar yüklenmemiş. `firestore.rules` içeriğini Firebase'de Rules/Security sekmesine yapıştırıp yayınla. |
 | Metro, APK derlenirken çöküyor | Geçici derleme klasörlerini izliyor. Derleme bitince yeniden başlat. |
+| Android derlemesinde `Filename longer than 260 characters` veya `ninja: error: mkdir` | Windows yol sınırı. Derlemeye `-I ..\scripts\windows-kisa-yol.gradle` ekle. |
+| Gradle `Unable to establish loopback connection` | Java geçici klasörde soket açamıyor. `$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=<var olan başka bir klasör>"` ver. |
 | Emülatörde Türkçe harf çıkmıyor | Cihazın dilini ve klavyesini Türkçe yap. |
 
 ## Yapılacaklar ve bilinen eksikler
 
 - [ ] Web'de yeni grup hâlâ 4 hazır listeyle geliyor (`src/lib/api.ts`, `DEFAULT_LIST_SEEDS`).
 - [ ] Mobilde `npm run typecheck` 1 hata veriyor (`app/_layout.tsx`). Çalışmayı engellemiyor.
-- [ ] SDK 58 yükseltmesinden sonra Android derlemesi cihazda denenmedi.
-- [ ] 1.0.0 (derleme 5) App Store incelemesine gönderildi (27 Aralık 2026, kullanıcının bildirdiği), sonuç bekleniyor. İnceleme bitene kadar mevcut Firebase projesine, örnek hesaba ve `hosting/` sayfalarına dokunma.
+- [ ] Google Play hazırlığı `android-play` dalında. SDK 58 Android derlemesi emülatörde açılıyor; giriş sonrası ekranlar ve hesap silme Android'de henüz denenmedi.
+- [ ] Google incelemesi için Apple'a verilenden ayrı bir örnek hesap aç.
+- [ ] Apple, 1.0.0 (derleme 5) için Yönerge 2.1 ile ek bilgi ve gerçek iPhone'da ekran kaydı istedi (27 Aralık 2026). Cevap taslağı `store/apple-inceleme-cevabi.txt`. Yönerge 1.2 için bildirme, engelleme ve kelime filtresi eklendi; sıradaki adımlar: `firestore.rules` ve `hosting/` yayını, yeni iOS derlemesi, gerçek iPhone'da deneme ve ekran kaydı. İnceleme bitene kadar mevcut Firebase projesine, örnek hesaba ve `hosting/` sayfalarına dokunma.
 - [ ] Firebase projesi kişisel olmayan bir Google kuruluşuna bağlı. Onaydan sonra kişisel hesapla açılacak yeni projeye taşınacak: ayar dosyaları, kurallar, giriş yöntemleri, hosting adresi ve yeni derleme gerekir.
 - [ ] Apple ile giriş Expo Go'da görünmez, TestFlight'ta denenir. Hesap silinirken Apple izninin kalkması için Firebase'deki Apple sağlayıcısına Team ID, Key ID ve özel anahtar girilmeli.
 - [ ] Yayın öncesi: APK şu an test anahtarıyla imzalı. Özel imza anahtarı oluştur, SHA-1'ini Firebase'e ekle.
 - [ ] Firebase'e `com.enesdongez.colist` ile yeni Android uygulaması ve SHA-1 eklenmeli (iOS eklendi). Yoksa yeni Android derlemesinde Google girişi çalışmaz.
 - [ ] Hesap silme gerçek telefonda henüz denenmedi (test hesabıyla dene).
+- [ ] Web'de bildirme ve engelleme ekranı yok (kelime filtresi ve davet engeli web'de de geçerli).
 - [ ] Web'de hesap silme yok (yalnızca mobilde var).
 - [ ] `README.md` hâlâ AI Studio şablonu.
 
 ## Değişiklik günlüğü
 
+- **2026-12-28** — Mobile içerik bildirme, kullanıcı engelleme, kelime filtresi ve topluluk kuralları eklendi. Kurallar yerel Firestore emülatöründe test edildi, henüz yayınlanmadı.
+- **2026-12-28** — Apple ek bilgi istedi, cevap taslağı `store/apple-inceleme-cevabi.txt` olarak eklendi.
+- **2026-12-27** — Google Play hazırlığı başladı: Android SDK 58 ile derlendi (hedef API 36), giriş ve kayıt ekranında klavye düzeltildi, kullanılmayan izinler kapatıldı.
 - **2026-12-27** — Mağaza görselleri eklendi (`store/ekran-goruntuleri/`; App Store Connect'in istediği 1206×2622 ölçüsü `yukle/` içinde). Terminalden kopyalanan Türkçe metin App Store Connect'te "invalid character" verir, metni dosyadan veya panodan yapıştır.
 - **2026-12-26** — Klavyenin form alanlarını kapatması düzeltildi, klavye üstüne "Bitti" düğmesi eklendi.
 - **2026-12-26** — Gizlilik politikası ve destek sayfaları (`hosting/`), mağaza metinleri (`store/`) ve uygulama içi gizlilik bağlantısı eklendi.

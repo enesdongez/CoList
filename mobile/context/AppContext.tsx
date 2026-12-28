@@ -6,8 +6,10 @@ import { collection, doc, limit, onSnapshot, query, where } from 'firebase/fires
 import { auth, db } from '../lib/firebase';
 import { getCurrentMonthKey } from '../lib/constants';
 import { logFirestoreListenerError, OperationType } from '../lib/firestoreError';
+import { blockUser } from '../lib/moderation';
 import { DARK_COLORS, LIGHT_COLORS, type AppColors } from '../lib/theme';
 import type {
+  BlockedUser,
   Expense,
   GroupMember,
   ListItem,
@@ -44,6 +46,10 @@ interface AppContextValue {
   isAdmin: boolean;
   selectGroup: (groupId: string) => void;
 
+  blockedUsers: BlockedUser[];
+  blockedUids: ReadonlySet<string>;
+  blockPerson: (target: { uid: string; name: string }) => Promise<void>;
+
   members: GroupMember[];
   lists: SharedList[];
   items: ListItem[];
@@ -72,6 +78,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   } | null>(null);
 
   const [memberships, setMemberships] = useState<UserMembership[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [lists, setLists] = useState<SharedList[]>([]);
@@ -121,6 +128,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setProfile(null);
         setProfileChecked(false);
         setMemberships([]);
+        setBlockedUsers([]);
         setMembers([]);
         setLists([]);
         setItems([]);
@@ -180,13 +188,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return unsub;
   }, [authReady, uid, profile]);
 
+  const hasProfile = Boolean(profile);
+  useEffect(() => {
+    if (!authReady || !uid || !hasProfile) return;
+    const path = `users/${uid}/blocks`;
+    return onSnapshot(
+      collection(db, path),
+      (snap) => setBlockedUsers(snap.docs.map((d) => d.data() as BlockedUser)),
+      (error) => logFirestoreListenerError(error, OperationType.LIST, path),
+    );
+  }, [authReady, uid, hasProfile]);
+
+  const blockedUids = useMemo(() => new Set(blockedUsers.map((b) => b.uid)), [blockedUsers]);
+
   const acceptedMemberships = useMemo(
     () => memberships.filter((m) => m.status === 'accepted'),
     [memberships],
   );
   const pendingInvites = useMemo(
-    () => memberships.filter((m) => m.status === 'pending'),
-    [memberships],
+    () => memberships.filter((m) => m.status === 'pending' && !blockedUids.has(m.invitedBy)),
+    [memberships, blockedUids],
+  );
+  const blockPerson = useCallback(
+    async (target: { uid: string; name: string }) => {
+      if (uid) await blockUser(uid, target, pendingInvites);
+    },
+    [uid, pendingInvites],
+  );
+  const visibleItems = useMemo(
+    () => items.filter((item) => !blockedUids.has(item.createdBy)),
+    [items, blockedUids],
   );
 
   useEffect(() => {
@@ -299,9 +330,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     activeMembership,
     isAdmin: activeMembership?.role === 'admin',
     selectGroup,
+    blockedUsers,
+    blockedUids,
+    blockPerson,
     members,
     lists,
-    items,
+    items: visibleItems,
     expenses,
     activeMonth,
     setActiveMonth,

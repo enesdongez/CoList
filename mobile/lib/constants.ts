@@ -1,6 +1,8 @@
 import type { ListType } from '../types/models';
 
-export const PRIVACY_URL = 'https://colist-enesdongez.web.app/gizlilik';
+export const SUPPORT_URL = 'https://colist-enesdongez.web.app';
+export const PRIVACY_URL = `${SUPPORT_URL}/gizlilik`;
+export const RULES_URL = `${SUPPORT_URL}/kurallar`;
 
 export const LIMITS = {
   usernameMin: 3,
@@ -17,6 +19,7 @@ export const LIMITS = {
   urlMax: 500,
   noteContentMax: 2000,
   expenseDescMax: 200,
+  reportDetailsMax: 500,
   maxAmount: 100000000,
 } as const;
 

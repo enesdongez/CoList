@@ -12,9 +12,10 @@ import {
   View,
 } from 'react-native';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
-import { ExternalLink, Pencil, Send, Trash2, X } from 'lucide-react-native';
+import { ExternalLink, Flag, Pencil, Send, Trash2, X } from 'lucide-react-native';
 import { useApp } from '../context/AppContext';
 import { KeyboardSheet } from './KeyboardSheet';
+import { ReportModal } from './ReportModal';
 import {
   addItemNote,
   deleteItemNote,
@@ -30,7 +31,7 @@ import {
 } from '../lib/constants';
 import { db } from '../lib/firebase';
 import { getFriendlyErrorMessage, logFirestoreListenerError, OperationType } from '../lib/firestoreError';
-import type { ItemNote, ListItem, SharedList } from '../types/models';
+import type { ItemNote, ListItem, ReportTarget, SharedList } from '../types/models';
 
 export function ItemDetailModal({
   item,
@@ -41,8 +42,9 @@ export function ItemDetailModal({
   list: SharedList | null;
   onClose: () => void;
 }) {
-  const { activeGroupId, profile, isAdmin, colors, showToast } = useApp();
-  const [notes, setNotes] = useState<ItemNote[]>([]);
+  const { activeGroupId, profile, isAdmin, blockedUids, colors, showToast } = useApp();
+  const [allNotes, setNotes] = useState<ItemNote[]>([]);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [newNote, setNewNote] = useState('');
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [editingNoteText, setEditingNoteText] = useState('');
@@ -64,6 +66,7 @@ export function ItemDetailModal({
     setLocationUrl(item.locationUrl ?? '');
     setEditingItem(false);
     setEditingNoteId(null);
+    setReportTarget(null);
   }, [item]);
 
   const itemId = item?.id;
@@ -86,6 +89,15 @@ export function ItemDetailModal({
   }, [activeGroupId, itemId]);
 
   if (!item || !list || !activeGroupId || !profile) return null;
+
+  const notes = allNotes.filter((note) => !blockedUids.has(note.userId));
+  const itemPath = `groups/${activeGroupId}/items/${item.id}`;
+
+  const closeReport = () => {
+    setReportTarget(null);
+    // Maddeyi ekleyen kişi engellendiyse madde artık gizlidir.
+    if (blockedUids.has(item.createdBy)) onClose();
+  };
 
   const handleSaveDetails = async () => {
     setBusy(true);
@@ -311,7 +323,7 @@ export function ItemDetailModal({
                           {formatTimestamp(note.createdAt)}
                         </Text>
                       </View>
-                      {(canEdit || canDelete) && !isEditing ? (
+                      {!isEditing ? (
                         <View style={styles.noteActions}>
                           {canEdit ? (
                             <Pressable
@@ -324,6 +336,25 @@ export function ItemDetailModal({
                               <Pencil size={14} color={colors.textSubtle} />
                             </Pressable>
                           ) : null}
+                          {canEdit ? null : (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel="Notu bildir"
+                              onPress={() =>
+                                setReportTarget({
+                                  type: 'note',
+                                  uid: note.userId,
+                                  name: note.authorName,
+                                  groupId: activeGroupId,
+                                  path: `${itemPath}/notes/${note.id}`,
+                                  content: note.content,
+                                })
+                              }
+                              style={styles.smallIconBtn}
+                            >
+                              <Flag size={14} color={colors.textSubtle} />
+                            </Pressable>
+                          )}
                           {canDelete ? (
                             <Pressable onPress={() => handleDeleteNote(note.id)} style={styles.smallIconBtn}>
                               <Trash2 size={14} color={colors.danger} />
@@ -391,14 +422,37 @@ export function ItemDetailModal({
                   <Send size={18} color={colors.accentText} />
                 </Pressable>
               </View>
-              <Pressable onPress={handleDeleteItem} style={styles.deleteItemRow}>
-                <Trash2 size={14} color={colors.danger} />
-                <Text style={{ fontSize: 12, color: colors.danger, fontWeight: '500' }}>Maddeyi sil</Text>
-              </Pressable>
+              <View style={styles.itemActions}>
+                {item.createdBy === profile.uid ? null : (
+                  <Pressable
+                    accessibilityRole="button"
+                    hitSlop={8}
+                    onPress={() =>
+                      setReportTarget({
+                        type: 'item',
+                        uid: item.createdBy,
+                        name: item.createdByName,
+                        groupId: activeGroupId,
+                        path: itemPath,
+                        content: item.title,
+                      })
+                    }
+                    style={styles.itemAction}
+                  >
+                    <Flag size={14} color={colors.textMuted} />
+                    <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '500' }}>Maddeyi bildir</Text>
+                  </Pressable>
+                )}
+                <Pressable hitSlop={8} onPress={handleDeleteItem} style={styles.itemAction}>
+                  <Trash2 size={14} color={colors.danger} />
+                  <Text style={{ fontSize: 12, color: colors.danger, fontWeight: '500' }}>Maddeyi sil</Text>
+                </Pressable>
+              </View>
             </View>
           )}
         </View>
       </KeyboardSheet>
+      <ReportModal target={reportTarget} onClose={closeReport} />
     </Modal>
   );
 }
@@ -457,11 +511,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   sendBtn: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  deleteItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 5,
-    marginTop: 8,
-  },
+  itemActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20, marginTop: 8 },
+  itemAction: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 });

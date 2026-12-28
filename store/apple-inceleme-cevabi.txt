@@ -1,0 +1,45 @@
+Hello App Review Team,
+
+Thank you for the review. The requested information is below.
+
+1. SCREEN RECORDING
+A screen recording captured on a physical iPhone running the latest iOS is attached. It starts with launching the app and shows account registration, sign-in, creating a group and a list, adding items and notes, adding an expense, inviting a member, reporting content, blocking a user, and account deletion.
+
+2. PURPOSE AND AUDIENCE
+CoList is a shared list and expense tracker for families and small groups such as housemates or friends. Shopping lists, to-dos and household spending are often scattered across chats and paper. CoList keeps them in one place, and every member of the group sees changes right away. The app is intended for the general public aged 13 and over. It is not made for a specific company or organization.
+
+3. HOW TO ACCESS THE MAIN FEATURES
+Please sign in with the demo account provided in the App Review Information section. It already contains a sample group with lists and expenses. The app language is Turkish.
+- Özet (Summary) tab: overview of the group
+- Listeler (Lists) tab: create lists; tap an item to see its details and notes
+- Harcama (Expenses) tab: monthly spending
+- Ailem (My Family) tab: "Yeni Grup" creates a group, "Davet Et" invites a user by username, "Gruptan Ayrıl" leaves the group
+- Profil (Profile) tab: privacy policy, sign out, and "Hesabımı Sil" (Delete My Account)
+No sample files or additional hardware are required.
+
+User-generated content and moderation:
+- Content is visible only to members of an invite-only group; there is no public feed.
+- Report an item: open the item and tap "Maddeyi bildir". Report a note: tap the flag icon on the note.
+- Report or block a person, including someone who sent an invitation: Ailem tab, tap the three dots next to the name, then "Bildir" (Report) or "Engelle" (Block). These options appear for content and members other than yourself.
+- A blocked user can no longer invite you, and their items and notes are hidden from you. Blocks are managed under Profil > "Engellenen Kişiler".
+- Names, lists, items, notes and expense descriptions are checked by a word filter before they are saved.
+- Users accept the Community Rules (Topluluk Kuralları) when creating a profile. The developer reviews reports, removes violating content and disables abusive accounts. Contact information is under Profil > "Destek ve İletişim".
+
+4. EXTERNAL SERVICES
+- Google Firebase Authentication: email/password sign-in and account management
+- Google Cloud Firestore: storage and real-time sync of app data
+- Firebase Hosting: support and privacy policy pages
+- Sign in with Apple and Google Sign-In: optional sign-in methods
+The app uses no payment processors, AI services, advertising or tracking.
+
+5. REGIONAL DIFFERENCES
+The app works the same way in all regions. The interface is in Turkish and amounts are shown in Turkish lira (TRY) everywhere.
+
+6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+The app does not operate in a highly regulated industry. Expenses are entered manually for personal record keeping; the app does not process payments, connect to bank accounts or give financial advice. It does not include protected third-party material.
+
+7. IN-APP PURCHASES
+None. The app is free and has no paid content, features or subscriptions.
+
+Best regards,
+CoList

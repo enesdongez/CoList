@@ -41,6 +41,11 @@
   },
   "expo": {
     "autolinking": {
+      "android": {
+        "buildFromSource": [
+          ".*"
+        ]
+      },
       "ios": {
         "exclude": [
           "@react-native-google-signin/google-signin"

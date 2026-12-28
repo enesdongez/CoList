@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { DEFAULT_LIST_SEEDS, LIMITS, normalizeUsername, URL_REGEX, USERNAME_REGEX } from './constants';
+import { assertCleanText } from './contentFilter';
 import { db } from './firebase';
 import { handleFirestoreError, OperationType } from './firestoreError';
 import type {
@@ -76,6 +77,7 @@ export async function createUserProfile(params: {
     throw new Error('Görünen ad en az 2 karakter olmalıdır.');
   }
 
+  assertCleanText(username, fullName);
   const available = await checkUsernameAvailability(username);
   if (!available) {
     throw new Error(`@${username} kullanıcı adı zaten kullanılıyor.`);
@@ -129,6 +131,7 @@ export async function updateUserProfile(
     if (cleanName.length < LIMITS.fullNameMin) {
       throw new Error('Görünen ad en az 2 karakter olmalıdır.');
     }
+    assertCleanText(cleanName);
     userUpdates.fullName = cleanName;
     dirUpdates.fullName = cleanName;
     memberUpdates.fullName = cleanName;
@@ -205,6 +208,7 @@ export async function createFamilyGroup(profile: UserPrivate, rawName: string): 
     throw new Error('Aile grubu adı en az 2 karakter olmalıdır.');
   }
 
+  assertCleanText(name);
   const groupId = makeId('grp');
   const batch1 = writeBatch(db);
 
@@ -275,6 +279,7 @@ export async function renameFamilyGroup(
   if (name.length < LIMITS.groupNameMin) {
     throw new Error('Grup adı en az 2 karakter olmalıdır.');
   }
+  assertCleanText(name);
 
   const batch = writeBatch(db);
   batch.update(doc(db, 'groups', groupId), {
@@ -347,6 +352,10 @@ export async function inviteMemberByUsername(params: {
   try {
     await batch.commit();
   } catch (error) {
+    // Davet edilen kişi davet edeni engellemiş olabilir; bunu davet edene söyleme.
+    if ((error as { code?: unknown } | null)?.code === 'permission-denied') {
+      throw new Error('Bu kişi şu anda davet edilemiyor.');
+    }
     handleFirestoreError(error, OperationType.WRITE, `groups/${params.groupId}/members/${params.target.uid}`);
   }
 }
@@ -416,6 +425,7 @@ export async function createSharedList(
 ): Promise<string> {
   const title = params.title.trim().slice(0, LIMITS.listTitleMax);
   if (!title) throw new Error('Liste adı boş olamaz.');
+  assertCleanText(title);
   const listId = makeId('lst');
   const path = `groups/${groupId}/lists/${listId}`;
 
@@ -478,6 +488,7 @@ export async function createListItem(
 ): Promise<string> {
   const title = draft.title.trim().slice(0, LIMITS.itemTitleMax);
   if (!title) throw new Error('Madde adı boş olamaz.');
+  assertCleanText(title, draft.quantity);
 
   const itemId = makeId('itm');
   const payload: Record<string, unknown> = {
@@ -528,6 +539,7 @@ export async function updateListItem(
 ): Promise<void> {
   const title = draft.title.trim().slice(0, LIMITS.itemTitleMax);
   if (!title) throw new Error('Madde adı boş olamaz.');
+  assertCleanText(title, draft.quantity);
 
   const updates: Record<string, unknown> = {
     title,
@@ -589,6 +601,7 @@ export async function toggleListItemCompleted(
     date: string;
   },
 ): Promise<void> {
+  assertCleanText(expenseInput?.description);
   const path = `groups/${groupId}/items/${item.id}`;
   const batch = writeBatch(db);
 
@@ -657,6 +670,7 @@ export async function addItemNote(
 ): Promise<void> {
   const content = rawContent.trim().slice(0, LIMITS.noteContentMax);
   if (!content) throw new Error('Not içeriği boş olamaz.');
+  assertCleanText(content);
   const noteId = makeId('not');
   const path = `groups/${groupId}/items/${itemId}/notes/${noteId}`;
 
@@ -690,6 +704,7 @@ export async function updateItemNote(
 ): Promise<void> {
   const content = rawContent.trim().slice(0, LIMITS.noteContentMax);
   if (!content) throw new Error('Not içeriği boş olamaz.');
+  assertCleanText(content);
   const path = `groups/${groupId}/items/${itemId}/notes/${noteId}`;
 
   try {
@@ -740,6 +755,7 @@ export async function createExpense(
   if (!Number.isFinite(draft.amount) || draft.amount <= 0 || draft.amount > LIMITS.maxAmount) {
     throw new Error('Geçerli bir harcama tutarı girin.');
   }
+  assertCleanText(draft.description);
   const expId = makeId('exp');
   const desc = cleanOptionalStr(draft.description, LIMITS.expenseDescMax);
   const payload: Record<string, unknown> = {
@@ -775,6 +791,7 @@ export async function updateExpense(
   if (!Number.isFinite(draft.amount) || draft.amount <= 0 || draft.amount > LIMITS.maxAmount) {
     throw new Error('Geçerli bir harcama tutarı girin.');
   }
+  assertCleanText(draft.description);
   const desc = cleanOptionalStr(draft.description, LIMITS.expenseDescMax);
   const updates: Record<string, unknown> = {
     userId: draft.userId,

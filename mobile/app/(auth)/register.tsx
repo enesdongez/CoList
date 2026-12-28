@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,10 +15,12 @@ import { openBrowserAsync } from 'expo-web-browser';
 import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { AppleSignInButton } from '../../components/AppleSignInButton';
 import { BrandLogo } from '../../components/BrandLogo';
+import { CommunityRulesNote } from '../../components/CommunityRulesNote';
 import { GoogleSignInButton } from '../../components/GoogleSignInButton';
 import { useApp } from '../../context/AppContext';
 import { auth } from '../../lib/firebase';
 import { LIMITS, normalizeUsername, PRIVACY_URL, USERNAME_REGEX } from '../../lib/constants';
+import { assertCleanText } from '../../lib/contentFilter';
 import { getFriendlyErrorMessage } from '../../lib/firestoreError';
 
 export default function RegisterScreen() {
@@ -50,6 +51,7 @@ export default function RegisterScreen() {
 
     setBusy(true);
     try {
+      assertCleanText(cleanName, cleanUser);
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       setPendingSignupData({ username: cleanUser, fullName: cleanName });
       try {
@@ -67,7 +69,7 @@ export default function RegisterScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -141,6 +143,7 @@ export default function RegisterScreen() {
               )}
             </Pressable>
 
+            <CommunityRulesNote />
             <Text style={{ fontSize: 12, lineHeight: 18, color: colors.textSubtle, marginTop: 14, textAlign: 'center' }}>
               Bilgilerinizin nasıl kullanıldığını{' '}
               <Text

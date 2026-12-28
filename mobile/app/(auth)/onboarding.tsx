@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { signOut } from 'firebase/auth';
+import { CommunityRulesNote } from '../../components/CommunityRulesNote';
 import { useApp } from '../../context/AppContext';
 import { auth } from '../../lib/firebase';
 import { checkUsernameAvailability, createUserProfile } from '../../lib/api';
@@ -68,7 +68,7 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.canvas }]}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={styles.center}
       >
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -115,6 +115,8 @@ export default function OnboardingScreen() {
               <Text style={[styles.primaryText, { color: colors.accentText }]}>Başla</Text>
             )}
           </Pressable>
+
+          <CommunityRulesNote />
 
           <Pressable onPress={() => void signOut(auth)} style={{ marginTop: 14 }}>
             <Text style={{ fontSize: 13, color: colors.textSubtle, textAlign: 'center' }}>Çıkış yap</Text>
